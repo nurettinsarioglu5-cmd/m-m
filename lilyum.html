@@ -1,0 +1,326 @@
+
+<!doctype html> <!-- HTML5 belge türünü belirtir -->
+<html lang="tr"> <!-- Sayfanın dilinin Türkçe olduğunu belirtir -->
+
+<head> <!-- Sayfanın başlık ve ayar bilgilerinin bulunduğu bölüm -->
+<meta charset="utf-8"> <!-- Türkçe karakterlerin düzgün görünmesini sağlar -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Sayfanın telefon ve bilgisayara uyum sağlamasını sağlar -->
+<title>Harflerden lilyum</title> <!-- Tarayıcı sekmesinde görünen sayfa başlığı -->
+
+<style>
+  html,body{margin:0;height:100%;background:#0f1f1a;overflow:hidden}
+  /* Sayfa boşluklarını sıfırlar, ekranı tamamen kaplar ve koyu yeşil arka plan oluşturur */
+
+  canvas{display:block;width:100%;height:100%;cursor:pointer}
+  /* Canvas alanını ekranın tamamına yayar ve fare imlecini tıklanabilir yapar */
+</style>
+</head>
+
+<body> <!-- Sayfada görünen içeriklerin bulunduğu bölüm -->
+
+<canvas role="img" aria-label="m harflerinden oluşan lilyum çiçekleri"></canvas>
+<!-- Çiçeklerin çizileceği canvas alanını oluşturur -->
+
+<script> // JavaScript kodlarının başladığı bölüm
+
+const c = document.querySelector('canvas'), x = c.getContext('2d');
+// Canvas elemanını seçer ve 2 boyutlu çizim ortamını oluşturur
+
+const HARF = 'm'; // Çiçekleri oluşturmak için kullanılacak harfi belirler
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Kullanıcının hareket azaltma tercihini kontrol eder
+
+let parts = [], t0 = 0;
+// parts çizilecek harfleri saklar, t0 animasyonun başlangıç zamanını tutar
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+// İki sayı arasında rastgele bir sayı üretir
+
+function add(px, py, ang, color, size, delay) {
+  // Yeni bir harf parçası oluşturur ve özelliklerini belirler
+
+  parts.push({ px, py, ang, color, size, delay,
+    sx: rnd(-.2, 1.2) * innerWidth, sy: rnd(-.2, 1.2) * innerHeight });
+  // Harfin başlangıç konumunu rastgele belirler ve listeye ekler
+}
+
+// Noktalar arasında yumuşak eğri
+function bez(a, b, c2, t) {
+  // Bezier eğrisi hesaplayarak iki nokta arasında yumuşak geçiş oluşturur
+
+  const u = 1 - t; // Eğri hesaplamasında kullanılan yardımcı değer
+
+  return [u*u*a[0] + 2*u*t*b[0] + t*t*c2[0], u*u*a[1] + 2*u*t*b[1] + t*t*c2[1]];
+  // Eğri üzerindeki x ve y koordinatlarını hesaplayıp geri döndürür
+}
+
+function lily(cx, cy, R, rot, delay) {
+  // Lilyum çiçeğinin taç yapraklarını ve üreme organlarını oluşturur
+
+  // 6 sivri, ucu geriye kıvrılan taç yaprak
+  for (let i = 0; i < 6; i++) {
+    // Altı adet taç yaprak oluşturmak için döngü kullanılır
+
+    const a = rot + i * Math.PI / 3, L = R * (i % 2 ? .86 : 1);
+    // Yaprakların açılarını ve uzunluklarını belirler
+
+    const cos = Math.cos(a), sin = Math.sin(a);
+    // Açının kosinüs ve sinüs değerlerini hesaplar
+
+    const P = (f, s) => [cx + cos*f*L - sin*s*L, cy + sin*f*L + cos*s*L];
+    // Yaprak üzerindeki noktaların koordinatlarını hesaplar
+
+    const tip = P(1, .12); // Yaprağın uç noktasını belirler
+
+    // Yaprakların farklı renklerle çizilmesini sağlayan ayarlar
+    [[.34, '#fff4f7'], [-.34, '#fff4f7'], [.04, '#e0457b'], [.18, '#f7a8c4'], [-.18, '#f7a8c4']]
+    .forEach(([w, col]) => {
+      // Her yaprak için farklı renk ve genişlik değerlerini kullanır
+
+      const n = 10; // Yaprak çiziminde kullanılacak parça sayısı
+
+      for (let k = 1; k <= n; k++) {
+        // Yaprağı küçük parçalara ayırarak oluşturur
+
+        const t = k / n; // Çizim aşamasını hesaplar
+
+        const p = bez([cx, cy], P(.55, w), tip, t);
+        // Eğri üzerindeki mevcut noktanın koordinatlarını hesaplar
+
+        const q = bez([cx, cy], P(.55, w), tip, Math.min(t + .02, 1.02));
+        // Bir sonraki noktanın koordinatlarını hesaplar
+
+        add(p[0], p[1], Math.atan2(q[1]-p[1], q[0]-p[0]), col, R * .2, delay + t * .7 + i * .06);
+        // Hesaplanan noktaya harf ekler ve rengini, boyutunu, açısını ayarlar
+      }
+    });
+  }
+
+  // Ercikler
+  for (let i = 0; i < 5; i++) {
+    // Çiçeğin ortasında beş adet erkek organ oluşturur
+
+    const a = rot + .5 + i * 1.25;
+    // Erciklerin açısını belirler
+
+    const end = [cx + Math.cos(a)*R*.55, cy + Math.sin(a)*R*.55];
+    // Erciklerin uç noktalarını hesaplar
+
+    const mid = [cx + Math.cos(a+.5)*R*.3, cy + Math.sin(a+.5)*R*.3];
+    // Erciklerin orta noktalarını hesaplar
+
+    for (let k = 2; k <= 10; k++) {
+      // Ercikleri küçük parçalara ayırarak çizer
+
+      const p = bez([cx, cy], mid, end, k / 10);
+      // Ercik üzerindeki noktaları hesaplar
+
+      add(p[0], p[1], a, '#c9e27a', R * .14, delay + 1);
+      // Yeşil renkli harflerle ercikleri oluşturur
+    }
+
+    add(end[0], end[1], a + 1.6, '#ffa629', R * .26, delay + 1.3);
+    // Erciklerin uç kısmına turuncu renkli polen görünümü ekler
+  }
+}
+
+function stem(a, b, c2, delay) {
+  // Çiçeğin gövdesini oluşturur
+
+  for (let k = 0; k <= 30; k++) {
+    // Gövdeyi 30 küçük parçaya böler
+
+    const p = bez(a, b, c2, k / 30);
+    // Gövde üzerindeki noktaları hesaplar
+
+    add(p[0] + rnd(-2, 2), p[1], -Math.PI / 2, '#5fa872', 15, delay + k / 50);
+    // Yeşil renkli harflerle gövdeyi oluşturur
+  }
+}
+
+function build() {
+  // Ekranda oluşturulacak çiçek buketini hazırlar
+
+  parts = []; // Önceki çizimlere ait harfleri temizler
+
+  const W = innerWidth, H = innerHeight, S = Math.min(W, H);
+  // Ekranın genişlik ve yüksekliğini alır
+
+  // Sık buket: SATIR ve SUTUN ile çiçek sayısını ayarla
+  const SATIR = 4, SUTUN = W > H ? 6 : 4;
+  // Çiçeklerin kaç satır ve sütun halinde dizileceğini belirler
+
+  let i = 0; // Çiçekleri saymak için sayaç oluşturur
+
+  for (let r = 0; r < SATIR; r++) {
+    // Satırları oluşturmak için döngü başlatır
+
+    for (let s = 0; s < SUTUN; s++, i++) {
+      // Sütunları oluşturmak için iç içe döngü kullanır
+
+      const fx = .09 + .82 * (s + (r % 2 ? .75 : .25)) / SUTUN;
+      // Çiçeklerin yatay konumlarını hesaplar
+
+      const fy = .14 + r * .2 + rnd(-.03, .03);
+      // Çiçeklerin dikey konumlarını hafif rastgele belirler
+
+      const end = [W*fx, H*fy];
+      // Çiçeğin ekrandaki merkez koordinatlarını belirler
+
+      stem([W/2, H + 10], [W/2 + (end[0] - W/2)*.2, H*(fy + 1)/2], end, i * .03);
+      // Çiçeğin gövdesini çizdirir
+
+      lily(...end, Math.min(W*.82/SUTUN, H*.2) * .7, rnd(0, 6.28), .4 + i * .07);
+      // Belirlenen konumda lilyum çiçeğini oluşturur
+    }
+  }
+
+  t0 = performance.now(); // Animasyonun başlangıç zamanını kaydeder
+}
+
+// Her renk/boyut harfi bir kez çizilir, sonra kopyalanır
+const cache = new Map();
+// Daha önce çizilmiş harfleri saklayarak performansı artırır
+
+function sprite(color, size) {
+  // Harfleri belirtilen renk ve boyutta oluşturur
+
+  const s = Math.round(Math.max(size, 11)), key = color + s;
+  // Harfin boyutunu ve önbellek anahtarını belirler
+
+  if (!cache.has(key)) {
+    // Harf daha önce oluşturulmamışsa yeni bir çizim yapar
+
+    const o = document.createElement('canvas'), d = Math.min(devicePixelRatio, 1.5);
+    // Harfi çizmek için yeni bir canvas oluşturur
+
+    o.width = o.height = s * 2 * d;
+    // Yeni canvasın genişlik ve yüksekliğini ayarlar
+
+    const g = o.getContext('2d');
+    // Yeni canvasın 2 boyutlu çizim alanını alır
+
+    g.scale(d, d); // Çizim çözünürlüğünü ayarlar
+
+    g.font = `italic bold ${s}px Georgia, serif`;
+    // Harfin yazı tipini, kalınlığını ve boyutunu belirler
+
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // Harfi yatay ve dikey olarak ortalar
+
+    g.fillStyle = color; // Harfin rengini belirler
+
+    g.fillText(HARF, s, s);
+    // Belirlenen harfi canvas üzerine çizer
+
+    cache.set(key, { o, s });
+    // Oluşturulan harfi önbelleğe kaydeder
+  }
+
+  return cache.get(key);
+  // Önceden oluşturulan harfi geri döndürür
+}
+
+function stamp(g, p, px, py, ang) {
+  // Harfi belirlenen konuma ve açıya göre ekrana yerleştirir
+
+  const { o, s } = sprite(p.color, p.size), d = g.canvas.d;
+  // Harfin görselini, boyutunu ve ekran çözünürlüğünü alır
+
+  const cos = Math.cos(ang) * d, sin = Math.sin(ang) * d;
+  // Harfin dönüş açısını hesaplar
+
+  g.setTransform(cos, sin, -sin, cos, px * d, py * d);
+  // Harfin konumunu ve dönüşünü ayarlar
+
+  g.drawImage(o, -s, -s, s * 2, s * 2);
+  // Harfi canvas üzerine yerleştirir
+}
+
+// Yerine oturan harfler bu katmana bir kez basılır
+const layer = document.createElement('canvas'), lx = layer.getContext('2d');
+// Tamamlanan harfleri saklamak için ayrı bir çizim katmanı oluşturur
+
+let frame = 0; // Animasyon karesinin numarasını tutar
+
+function draw(now) {
+  // Animasyonun çizim işlemlerini gerçekleştirir
+
+  const time = reduce ? 99 : (now - t0) / 1000;
+  // Geçen süreyi saniye olarak hesaplar
+
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  // Canvas dönüşüm ayarlarını sıfırlar
+
+  x.clearRect(0, 0, c.width, c.height);
+  // Önceki görüntüyü temizler
+
+  const moving = [], rest = [];
+  // Hareket eden ve henüz tamamlanmamış harfleri ayrı listelerde tutar
+
+  for (const p of parts) {
+    // Bütün harf parçalarını tek tek kontrol eder
+
+    const k = (time - p.delay) / .9;
+    // Harfin animasyon ilerleme oranını hesaplar
+
+    if (k >= 1) stamp(lx, p, p.px, p.py, p.ang);
+    // Animasyonu tamamlanan harfi kalıcı çizim katmanına yerleştirir
+
+    else { rest.push(p); if (k > 0) moving.push([p, k]); }
+    // Tamamlanmayan harfleri hareket listesinde tutar
+  }
+
+  parts = rest; // Henüz tamamlanmamış parçaları saklar
+
+  x.drawImage(layer, 0, 0);
+  // Tamamlanmış çizimleri ana canvas üzerine aktarır
+
+  for (const [p, k] of moving) {
+    // Hareket halindeki harfleri tek tek çizer
+
+    const e = 1 - Math.pow(1 - k, 4);
+    // Hareketin yumuşak ilerlemesini sağlayan hesaplama yapar
+
+    stamp(x, p, p.sx + (p.px - p.sx) * e, p.sy + (p.py - p.sy) * e, p.ang + (1 - e) * 6);
+    // Harfi başlangıç noktasından hedef noktasına hareket ettirir
+  }
+
+  if (parts.length) frame = requestAnimationFrame(draw);
+  // Çizilecek harf kaldıysa animasyonu devam ettirir
+}
+
+function start() {
+  // Animasyonu başlatır veya yeniden başlatır
+
+  cancelAnimationFrame(frame);
+  // Önceki animasyon döngüsünü durdurur
+
+  build(); // Çiçekleri yeniden oluşturur
+
+  c.d = layer.d = Math.min(devicePixelRatio, 1.5);
+  // Ekran çözünürlüğüne uygun ölçek belirler
+
+  c.width = layer.width = innerWidth * c.d;
+  // Canvas genişliğini ekran genişliğine göre ayarlar
+
+  c.height = layer.height = innerHeight * c.d;
+  // Canvas yüksekliğini ekran yüksekliğine göre ayarlar
+
+  frame = requestAnimationFrame(draw);
+  // Animasyonu başlatır
+}
+
+addEventListener('resize', start);
+// Ekran boyutu değiştiğinde çizimi yeniden oluşturur
+
+c.addEventListener('click', start);
+// Canvas alanına tıklandığında animasyonu yeniden başlatır
+
+start(); // Sayfa açıldığında animasyonu otomatik başlatır
+
+</script> <!-- JavaScript kodlarının sonu -->
+
+</body>
+</html>
